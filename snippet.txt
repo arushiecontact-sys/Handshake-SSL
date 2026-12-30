@@ -1,0 +1,52 @@
+        st.caption("Signed in: " + st.session_state.user_email)
+        st.button("Sign out", key="sign_out", on_click=st.logout, use_container_width=True)
+        st.button(
+            "Home", key="side_home", on_click=go, args=("home",),
+            type="primary" if active_page == "home" else "secondary",
+            use_container_width=True,
+        )
+        st.markdown('<div class="side-label">Certificate tools</div>', unsafe_allow_html=True)
+        for name, _number, title, _description in ENTRIES:
+            st.button(
+                title, key="side_" + name, on_click=go, args=(name,),
+                type="primary" if active_page == name else "secondary",
+                use_container_width=True,
+            )
+        st.markdown(
+            '<div class="sidebar-foot">CERTIFICATE HEALTH<br><span>One watchlist. Clear next steps.</span></div>',
+            unsafe_allow_html=True,
+        )
+
+
+def _priority_frame(df):
+    if df.empty:
+        return df.copy()
+    frame = df.copy()
+    frame["_rank"] = frame["Health"].map(HEALTH_ORDER).fillna(6)
+    frame["_days_sort"] = pd.to_numeric(frame["Days left"], errors="coerce")
+-----
+def render_home(scans, df):
+    st.markdown(
+        '<div class="home-intro"><div><div class="section-kicker">YOUR NEXT STEPS</div>'
+        '<h2>Renewals to watch</h2>'
+        '<p>A short priority list, with the full searchable register in Overview.</p></div>'
+        '<div class="home-queue-note">' + str(len(scans)) + ' monitored</div></div>',
+        unsafe_allow_html=True,
+    )
+    if df.empty:
+        st.markdown(
+            '<div class="empty-home"><strong>Your watchlist is ready.</strong><br>'
+            'Add a domain or paste a short list. The monitor will check its certificate dates, '
+            'hostname and chain, then keep the result here.</div>',
+            unsafe_allow_html=True,
+        )
+        st.button("Add your first domain", key="home_first_domain", type="primary", on_click=go, args=("add",))
+        return
+
+    priority = _priority_frame(df)
+    attention = priority[priority["Health"] != "OK"]
+    if attention.empty:
+        selected = priority.head(3)
+-----
+30: from auth import require_google_user
+559: st.session_state.user_email = require_google_user()
