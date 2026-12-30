@@ -5,7 +5,6 @@ from html import escape
 
 import streamlit as st
 
-
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap');
@@ -228,7 +227,6 @@ CSS = """
 </style>
 """
 
-
 HERO = (
     '<div class="lg-brand"><i></i><b>Handshake</b></div>'
     '<div class="lg-kicker">SSL / TLS CERTIFICATE MONITOR</div>'
@@ -262,7 +260,7 @@ def _text(tag, title, body):
 
 
 def require_google_user():
-    """Require Google sign-in and check against all approved email addresses."""
+    """Require Google sign-in and check approved email addresses."""
 
     try:
         access = st.secrets["access"]
@@ -288,7 +286,6 @@ def require_google_user():
 
         st.stop()
 
-    # Google login
     if not st.user.is_logged_in:
         with _card():
             with st.container(key="login_card"):
@@ -313,21 +310,15 @@ def require_google_user():
 
         st.stop()
 
-    # Get signed-in Google email
     email = str(st.user.get("email", "")).strip().casefold()
 
-    # Read comma-separated approved emails from secrets.toml
-    raw_allowed_emails = str(
-        access.get("allowed_email", "")
-    )
-
+    # Support multiple comma-separated approved Google accounts.
     allowed_emails = {
         item.strip().casefold()
-        for item in raw_allowed_emails.split(",")
+        for item in str(access.get("allowed_email", "")).split(",")
         if item.strip()
     }
 
-    # No approved emails configured
     if not allowed_emails:
         with _card():
             with st.container(key="login_card"):
@@ -335,13 +326,11 @@ def require_google_user():
                     "LOCKED",
                     "Access is locked",
                     "No approved email addresses are configured. "
-                    "Add <b>allowed_email</b> to "
-                    "<b>.streamlit/secrets.toml</b>.",
+                    "Add <b>allowed_email</b> to <b>.streamlit/secrets.toml</b>.",
                 )
 
         st.stop()
 
-    # Reject accounts not in the approved list
     if not email or email not in allowed_emails:
         with _card():
             with st.container(key="login_card"):
@@ -361,5 +350,4 @@ def require_google_user():
 
         st.stop()
 
-    # Approved account
     return email
