@@ -1,9 +1,10 @@
 
-"""Google OIDC sign-in and multi-account access control for Handshake."""
+"""Google OIDC authentication for the public Handshake dashboard."""
 
 from html import escape
 
 import streamlit as st
+
 
 CSS = """
 <style>
@@ -227,6 +228,7 @@ CSS = """
 </style>
 """
 
+
 HERO = (
     '<div class="lg-brand"><i></i><b>Handshake</b></div>'
     '<div class="lg-kicker">SSL / TLS CERTIFICATE MONITOR</div>'
@@ -235,7 +237,7 @@ HERO = (
     "Live checks, clear warnings and the next step, in one place.</div>"
     '<div class="lg-point"><i>/01</i><span>Live checks of dates, hostname and chain</span></div>'
     '<div class="lg-point"><i>/02</i><span>Warnings at 30, 15, 7 and 3 days</span></div>'
-    '<div class="lg-point"><i>/03</i><span>Only your approved Google accounts get in</span></div>'
+    '<div class="lg-point"><i>/03</i><span>Sign in securely with your Google account</span></div>'
 )
 
 
@@ -260,10 +262,10 @@ def _text(tag, title, body):
 
 
 def require_google_user():
-    """Require Google sign-in and check approved email addresses."""
+    """Allow any Google account that successfully authenticates."""
 
+    # Verify that Google OAuth configuration exists.
     try:
-        access = st.secrets["access"]
         st.secrets["auth"]
 
     except Exception:
@@ -272,27 +274,29 @@ def require_google_user():
                 _text(
                     "SETUP",
                     "Sign-in is not set up yet",
-                    "Two quick steps, then this page turns into your login.",
+                    "Google authentication configuration is missing.",
                 )
 
                 st.markdown(
                     '<ul class="lg-steps">'
-                    "<li>1. Copy <code>.streamlit/secrets.toml.example</code> "
-                    "to <code>.streamlit/secrets.toml</code></li>"
-                    "<li>2. Add your Google OAuth credentials and approved emails</li>"
-                    "<li>3. Restart the app</li></ul>",
+                    "<li>1. Open Streamlit Cloud settings.</li>"
+                    "<li>2. Add your Google OAuth credentials under Secrets.</li>"
+                    "<li>3. Save and restart the application.</li>"
+                    "</ul>",
                     unsafe_allow_html=True,
                 )
 
         st.stop()
 
+    # Show Google sign-in to visitors who are not authenticated.
     if not st.user.is_logged_in:
         with _card():
             with st.container(key="login_card"):
                 _text(
                     "SIGN IN",
-                    "Welcome back",
-                    "Use an approved Google account to open your certificate watchlist.",
+                    "Welcome to Handshake",
+                    "Sign in with your Google account to access "
+                    "the SSL/TLS certificate monitoring platform.",
                 )
 
                 st.button(
@@ -303,51 +307,37 @@ def require_google_user():
                 )
 
                 st.markdown(
-                    '<div class="lg-note">Sign in with Google to access your '
-                    "private certificate watchlist.</div>",
+                    '<div class="lg-note">'
+                    "Secure Google authentication for Handshake."
+                    "</div>",
                     unsafe_allow_html=True,
                 )
 
         st.stop()
 
-    email = str(st.user.get("email", "")).strip().casefold()
+    # Read the email address returned by Google.
+    email = str(
+        st.user.get("email", "")
+    ).strip().casefold()
 
-    # Support multiple comma-separated approved Google accounts.
-    allowed_emails = {
-        item.strip().casefold()
-        for item in str(access.get("allowed_email", "")).split(",")
-        if item.strip()
-    }
-
-    if not allowed_emails:
+    # Do not continue if Google did not return an email.
+    if not email:
         with _card():
             with st.container(key="login_card"):
                 _text(
-                    "LOCKED",
-                    "Access is locked",
-                    "No approved email addresses are configured. "
-                    "Add <b>allowed_email</b> to <b>.streamlit/secrets.toml</b>.",
-                )
-
-        st.stop()
-
-    if not email or email not in allowed_emails:
-        with _card():
-            with st.container(key="login_card"):
-                _text(
-                    "NOT APPROVED",
-                    "This account can't open it",
-                    "You are signed in as <b>"
-                    + escape(email or "an unknown account")
-                    + "</b>, which is not an approved account for this watchlist.",
+                    "LOGIN ERROR",
+                    "Unable to verify account",
+                    "Google did not provide a valid email address. "
+                    "Please sign in again.",
                 )
 
                 st.button(
-                    "Sign out and try another account",
+                    "Sign out",
                     key="login_out",
                     on_click=st.logout,
                 )
 
         st.stop()
 
+    # Public login: no approved-email allowlist.
     return email
